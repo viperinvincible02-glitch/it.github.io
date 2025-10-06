@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>反馈提交页</title>
+    <style>
+        .feedback-form { max-width: 600px; margin: 50px auto; padding: 20px; border: 1px solid #eee; border-radius: 8px; }
+        .form-item { margin-bottom: 20px; }
+        label { display: block; margin-bottom: 8px; font-weight: bold; }
+        input, select, textarea { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 4px; box-sizing: border-box; }
+        textarea { height: 150px; resize: vertical; }
+        button { width: 100%; padding: 12px; background: #007bff; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 16px; }
+        button:hover { background: #0056b3; }
+        .success-tip { display: none; text-align: center; color: #28a745; font-size: 18px; margin-top: 20px; }
+    </style>
+</head>
+<body>
+    <div class="feedback-form">
+        <h2>反馈提交</h2>
+        <form id="feedbackForm">
+            <!-- 1. 手机号 -->
+            <div class="form-item">
+                <label for="phone">手机号（必填）</label>
+                <input type="tel" id="phone" required placeholder="请输入您的手机号">
+            </div>
+            <!-- 2. 反馈分类 -->
+            <div class="form-item">
+                <label for="category">反馈类型（必填）</label>
+                <select id="category" required>
+                    <option value="">请选择类型</option>
+                    <option value="产品bug">产品bug</option>
+                    <option value="功能建议">功能建议</option>
+                    <option value="体验优化">体验优化</option>
+                    <option value="其他问题">其他问题</option>
+                </select>
+            </div>
+            <!-- 3. 反馈内容 -->
+            <div class="form-item">
+                <label for="content">反馈内容（必填）</label>
+                <textarea id="content" required placeholder="请详细描述您的反馈..."></textarea>
+            </div>
+            <!-- 4. 附件上传 -->
+            <div class="form-item">
+                <label for="file">附件（可选，支持JPG/PNG/GIF，最大10MB）</label>
+                <input type="file" id="file" accept="image/jpeg,image/png,image/gif" max-size="10485760">
+            </div>
+            <!-- 提交按钮 -->
+            <button type="submit">提交反馈</button>
+            <!-- 提交成功提示 -->
+            <div class="success-tip" id="successTip">
+                提交成功！您的反馈编号：<span id="feedbackId"></span>，我们会尽快处理~
+            </div>
+        </form>
+    </div>
+
+    <script>
+        // 替换为你的接收邮箱！！！
+        const YOUR_EMAIL = "3877443647@qq.com"; 
+        // 免费第三方邮件接口（稳定可用，无需注册）
+        const EMAIL_API = "https://api.emailjs.com/api/v1.0/email/send";
+        const API_KEY = "dsvvthfpozyycffh"; // 步骤见下方“使用说明”
+
+        document.getElementById("feedbackForm").addEventListener("submit", async (e) => {
+            e.preventDefault(); // 阻止页面刷新
+
+            // 1. 获取用户填写的反馈数据
+            const phone = document.getElementById("phone").value;
+            const category = document.getElementById("category").value;
+            const content = document.getElementById("content").value;
+            const file = document.getElementById("file").files[0];
+            const feedbackId = "FB-" + Date.now(); // 生成唯一反馈编号（时间戳）
+            const submitTime = new Date().toLocaleString("zh-CN"); // 提交时间
+
+            try {
+                // 2. 构造邮件内容（按序号+结构化格式）
+                let emailContent = `
+【新反馈通知】
+反馈编号：${feedbackId}
+提交时间：${submitTime}
+1. 手机号：${phone}
+2. 反馈分类：${category}
+3. 反馈内容：${content}
+4. 附件情况：${file ? "有（文件名：" + file.name + "）" : "无"}
+                `;
+
+                // 3. 调用接口发送邮件（带附件逻辑）
+                const formData = new FormData();
+                formData.append("service_id", "default_service");
+                formData.append("template_id", "default_template");
+                formData.append("user_id", API_KEY);
+                formData.append("template_params", JSON.stringify({
+                    to_email: YOUR_EMAIL,
+                    subject: `【用户反馈】${category}（${feedbackId}）`,
+                    message: emailContent.trim()
+                }));
+                // 如有附件，添加到邮件
+                if (file) formData.append("attachment", file);
+
+                // 4. 发送请求
+                const response = await fetch(EMAIL_API, {
+                    method: "POST",
+                    body: formData,
+                    headers: { "Accept": "application/json" }
+                });
+                const result = await response.json();
+
+                if (result.status === "success") {
+                    // 5. 显示提交成功提示
+                    document.getElementById("feedbackForm").reset();
+                    document.getElementById("feedbackId").textContent = feedbackId;
+                    document.getElementById("successTip").style.display = "block";
+                } else {
+                    alert("提交失败，请重试！");
+                }
+            } catch (error) {
+                alert("网络错误，请检查网络后重试！");
+                console.error(error);
+            }
+        });
+    </script>
+</body>
+</html>
